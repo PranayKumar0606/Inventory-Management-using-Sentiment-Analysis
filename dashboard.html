@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Feedback Analyzer{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in-up">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h3 class="fw-bold text-white mb-2">
+                <i class="bi bi-speedometer2 me-2"></i>Dashboard
+            </h3>
+            <p class="text-white-50">Overview of customer feedback analysis</p>
+        </div>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-modern" onclick="window.location='{{ url_for('all_feedbacks') }}'">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-number-modern">{{ total }}</div>
+                        <div class="text-muted mt-2 fw-semibold">Total Feedbacks</div>
+                    </div>
+                    <i class="bi bi-chat-square-text" style="font-size: 2.5rem; color: #667eea; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-modern" onclick="window.location='/category/positive'">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-number-modern">{{ positive }}</div>
+                        <div class="text-muted mt-2 fw-semibold">Positive</div>
+                    </div>
+                    <i class="bi bi-emoji-smile" style="font-size: 2.5rem; color: #10b981; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-modern">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-number-modern">{{ negative }}</div>
+                        <div class="text-muted mt-2 fw-semibold">Negative</div>
+                    </div>
+                    <i class="bi bi-emoji-frown" style="font-size: 2.5rem; color: #ef4444; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-modern">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-number-modern">{{ avg_rating }}<span style="font-size: 1.2rem;">/5</span></div>
+                        <div class="text-muted mt-2 fw-semibold">Avg Rating</div>
+                    </div>
+                    <i class="bi bi-star-fill" style="font-size: 2.5rem; color: #fbbf24; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Satisfaction Overview -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="modern-card p-4">
+                <h6 class="fw-bold mb-3">
+                    <i class="bi bi-bar-chart-steps me-2"></i>Satisfaction Overview
+                </h6>
+                <div class="progress" style="height: 40px; border-radius: 12px; overflow: hidden;">
+                    <div class="progress-bar bg-success" style="width: {{ (positive/total*100) if total > 0 else 0 }}%;">
+                        Positive {{ (positive/total*100)|int if total > 0 else 0 }}%
+                    </div>
+                    <div class="progress-bar bg-warning" style="width: {{ (neutral/total*100) if total > 0 else 0 }}%;">
+                        Neutral {{ (neutral/total*100)|int if total > 0 else 0 }}%
+                    </div>
+                    <div class="progress-bar bg-danger" style="width: {{ (negative/total*100) if total > 0 else 0 }}%;">
+                        Negative {{ (negative/total*100)|int if total > 0 else 0 }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CATEGORY CARDS -->
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <h5 class="fw-bold text-white mb-3">
+                <i class="bi bi-tag me-2"></i>Issue Categories
+            </h5>
+        </div>
+        {% set icons = {
+            'Store Issues': 'bi-shop',
+            'Stock Issues': 'bi-box-seam',
+            'Price Issues': 'bi-currency-dollar',
+            'Quality Issues': 'bi-shield-x',
+            'Other Issues': 'bi-three-dots'
+        } %}
+        {% set links = {
+            'Store Issues': 'store_issue',
+            'Stock Issues': 'stock_issue',
+            'Price Issues': 'price_issue',
+            'Quality Issues': 'quality_issue',
+            'Other Issues': 'others'
+        } %}
+        {% for name, count in category_counts.items() %}
+        <div class="col-lg col-md-4 col-sm-6">
+            <a href="{{ url_for('view_category', category_name=links[name]) }}" class="text-decoration-none">
+                <div class="modern-card p-4 text-center h-100">
+                    <i class="bi {{ icons[name] }}" style="font-size: 2rem; color: #667eea;"></i>
+                    <h2 class="fw-bold mt-2 mb-0" style="background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; background-clip: text; color: transparent;">{{ count }}</h2>
+                    <p class="text-muted small mb-0">{{ name }}</p>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- CHARTS -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="modern-card p-4">
+                <h6 class="fw-bold mb-3">
+                    <i class="bi bi-pie-chart me-2"></i>Sentiment Distribution
+                </h6>
+                <div class="chart-container" style="height: 300px;">
+                    <canvas id="sentimentChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="modern-card p-4">
+                <h6 class="fw-bold mb-3">
+                    <i class="bi bi-bar-chart me-2"></i>Category Distribution
+                </h6>
+                <div class="chart-container" style="height: 300px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECENT FEEDBACKS -->
+    <div class="row">
+        <div class="col-12">
+            <div class="modern-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0">
+                        <i class="bi bi-clock-history me-2"></i>Recent Feedbacks
+                    </h6>
+                    <a href="{{ url_for('all_feedbacks') }}" class="btn btn-outline-modern btn-sm">View All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-modern">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Feedback</th>
+                                <th>Sentiment</th>
+                                <th>Rating</th>
+                                <th>Category</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fb in recent %}
+                            <tr>
+                                <td><strong>{{ fb.id }}</strong></td>
+                                <td>
+                                    <div style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                        {{ fb.feedback_text }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge-sentiment badge-{% if fb.sentiment == 'Positive' %}positive{% elif fb.sentiment == 'Negative' %}negative{% else %}neutral{% endif %}">
+                                        {{ fb.sentiment }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="star-rating-modern">
+                                        {% for i in range(fb.star_rating) %}★{% endfor %}
+                                        {% for i in range(5 - fb.star_rating) %}☆{% endfor %}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if fb.category %}
+                                    <span class="badge-category-modern badge-{{ fb.category }}">
+                                        {{ fb.category | replace('_', ' ') | title }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td><small class="text-muted">{{ fb.submitted_at.strftime('%b %d, %H:%M') }}</small></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Sentiment Chart
+    new Chart(document.getElementById('sentimentChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Positive', 'Negative', 'Neutral'],
+            datasets: [{
+                data: [{{ positive }}, {{ negative }}, {{ neutral }}],
+                backgroundColor: ['#10b981', '#ef4444', '#f59e0b'],
+                borderWidth: 0,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: { position: 'bottom', labels: { padding: 20, usePointStyle: true, font: { size: 12 } } },
+                tooltip: { 
+                    callbacks: { 
+                        label: function(context) { 
+                            const total = {{ total }};
+                            const percentage = ((context.raw / total) * 100).toFixed(1);
+                            return `${context.label}: ${context.raw} (${percentage}%)`;
+                        } 
+                    } 
+                }
+            }
+        }
+    });
+
+    // Category Chart
+    const catLabels = {{ category_counts.keys() | list | tojson }};
+    const catValues = {{ category_counts.values() | list | tojson }};
+
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'bar',
+        data: {
+            labels: catLabels,
+            datasets: [{
+                label: 'Number of Issues',
+                data: catValues,
+                backgroundColor: ['#3b82f6', '#ec4899', '#f97316', '#ef4444', '#6b7280'],
+                borderRadius: 8,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+</script>
+{% endblock %}

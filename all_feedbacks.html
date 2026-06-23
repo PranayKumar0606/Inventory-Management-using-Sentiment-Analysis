@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+{% block title %}All Feedbacks{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in-up">
+    <div class="row mb-4">
+        <div class="col">
+            <h3 class="fw-bold text-white mb-2">
+                <i class="bi bi-list-ul me-2"></i>All Feedbacks
+            </h3>
+            <p class="text-white-50">Manage and analyze customer feedbacks</p>
+        </div>
+        <div class="col-auto">
+            <div class="btn-group">
+                <button class="btn btn-outline-modern" onclick="exportData('csv')">
+                    <i class="bi bi-filetype-csv me-1"></i> CSV
+                </button>
+                <button class="btn btn-outline-modern" onclick="exportData('json')">
+                    <i class="bi bi-filetype-json me-1"></i> JSON
+                </button>
+                <button class="btn btn-outline-modern" id="bulkDeleteBtn" style="display: none;" onclick="bulkDelete()">
+                    <i class="bi bi-trash3 me-1"></i> Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="modern-card p-4 mb-4">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Search</label>
+                <input type="text" id="searchInput" class="form-control form-control-modern" placeholder="Search feedback..." onkeyup="filterTable()">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Sentiment</label>
+                <select id="sentimentFilter" class="form-select form-control-modern" onchange="filterTable()">
+                    <option value="">All</option>
+                    <option value="Positive">Positive</option>
+                    <option value="Negative">Negative</option>
+                    <option value="Neutral">Neutral</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Rating</label>
+                <select id="ratingFilter" class="form-select form-control-modern" onchange="filterTable()">
+                    <option value="">All</option>
+                    <option value="5">5 ★</option>
+                    <option value="4">4 ★</option>
+                    <option value="3">3 ★</option>
+                    <option value="2">2 ★</option>
+                    <option value="1">1 ★</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Category</label>
+                <select id="categoryFilter" class="form-select form-control-modern" onchange="filterTable()">
+                    <option value="">All</option>
+                    <option value="store_issue">Store Issues</option>
+                    <option value="stock_issue">Stock Issues</option>
+                    <option value="price_issue">Price Issues</option>
+                    <option value="quality_issue">Quality Issues</option>
+                    <option value="others">Others</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Date</label>
+                <select id="dateFilter" class="form-select form-control-modern" onchange="filterTable()">
+                    <option value="">All time</option>
+                    <option value="today">Today</option>
+                    <option value="week">Last 7 days</option>
+                    <option value="month">Last 30 days</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="modern-card p-4">
+        <div class="table-responsive">
+            <table class="table table-modern" id="feedbackTable">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="selectAll" onclick="toggleSelectAll()" class="form-check-input"></th>
+                        <th>ID</th>
+                        <th>Feedback</th>
+                        <th>Sentiment</th>
+                        <th>Rating</th>
+                        <th>Category</th>
+                        <th>Confidence</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="feedbackTableBody">
+                    {% for fb in feedbacks %}
+                    <tr data-id="{{ fb.id }}" data-sentiment="{{ fb.sentiment }}" data-rating="{{ fb.star_rating }}" data-category="{{ fb.category or '' }}" data-date="{{ fb.submitted_at.strftime('%Y-%m-%d') }}">
+                        <td><input type="checkbox" class="form-check-input feedback-checkbox" value="{{ fb.id }}"></td>
+                        <td><strong>{{ fb.id }}</strong></td>
+                        <td>
+                            <div style="max-width: 350px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ fb.feedback_text }}">
+                                {{ fb.feedback_text }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge-sentiment badge-{% if fb.sentiment == 'Positive' %}positive{% elif fb.sentiment == 'Negative' %}negative{% else %}neutral{% endif %}">
+                                {{ fb.sentiment }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="star-rating-modern">
+                                {% for i in range(fb.star_rating) %}★{% endfor %}
+                                {% for i in range(5 - fb.star_rating) %}☆{% endfor %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if fb.category %}
+                            <a href="{{ url_for('view_category', category_name=fb.category) }}"
+                               class="badge-category-modern badge-{{ fb.category }} text-decoration-none">
+                                {{ fb.category | replace('_', ' ') | title }}
+                            </a>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if fb.confidence %}
+                                <div class="progress" style="width: 60px; height: 6px;">
+                                    <div class="progress-bar" style="width: {{ (fb.confidence * 100)|int }}%; background: linear-gradient(90deg, #667eea, #764ba2);"></div>
+                                </div>
+                                <small>{{ (fb.confidence * 100)|int }}%</small>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td><small class="text-muted">{{ fb.submitted_at.strftime('%b %d, %Y') }}</small></td>
+                        <td>
+                            <form method="POST" action="{{ url_for('delete_feedback', feedback_id=fb.id) }}"
+                                  onsubmit="return confirm('Delete this feedback?');" style="display: inline-block;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius: 8px;">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div id="noResults" class="text-center py-5" style="display: none;">
+            <i class="bi bi-inbox" style="font-size: 3rem; color: #9ca3af;"></i>
+            <p class="text-muted mt-3">No feedbacks match your filters.</p>
+        </div>
+
+        <!-- PAGINATION -->
+        {% if pagination.pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination pagination-modern justify-content-center">
+                <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('all_feedbacks', page=pagination.prev_num) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% for p in pagination.iter_pages() %}
+                    {% if p %}
+                    <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('all_feedbacks', page=p) }}">{{ p }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('all_feedbacks', page=pagination.next_num) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    let selectedFeedbacks = new Set();
+
+    function toggleSelectAll() {
+        const selectAll = document.getElementById('selectAll');
+        const checkboxes = document.querySelectorAll('.feedback-checkbox');
+        checkboxes.forEach(cb => {
+            cb.checked = selectAll.checked;
+            if (selectAll.checked) {
+                selectedFeedbacks.add(cb.value);
+            } else {
+                selectedFeedbacks.delete(cb.value);
+            }
+        });
+        updateBulkDeleteButton();
+    }
+
+    function updateBulkDeleteButton() {
+        const checkboxes = document.querySelectorAll('.feedback-checkbox:checked');
+        const bulkBtn = document.getElementById('bulkDeleteBtn');
+        if (checkboxes.length > 0) {
+            bulkBtn.style.display = 'inline-block';
+            bulkBtn.innerHTML = `<i class="bi bi-trash3 me-1"></i> Delete (${checkboxes.length})`;
+        } else {
+            bulkBtn.style.display = 'none';
+        }
+    }
+
+    document.querySelectorAll('.feedback-checkbox').forEach(cb => {
+        cb.addEventListener('change', function() {
+            if (this.checked) {
+                selectedFeedbacks.add(this.value);
+            } else {
+                selectedFeedbacks.delete(this.value);
+                document.getElementById('selectAll').checked = false;
+            }
+            updateBulkDeleteButton();
+        });
+    });
+
+    async function bulkDelete() {
+        if (selectedFeedbacks.size === 0) return;
+        if (!confirm(`Delete ${selectedFeedbacks.size} feedback(s)? This cannot be undone.`)) return;
+
+        const feedbackIds = Array.from(selectedFeedbacks);
+        
+        try {
+            const response = await fetch('/bulk_delete', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({feedback_ids: feedbackIds})
+            });
+            const data = await response.json();
+            if (data.status === 'success') {
+                location.reload();
+            } else {
+                alert('Error deleting feedbacks');
+            }
+        } catch(e) {
+            alert('Error: ' + e.message);
+        }
+    }
+
+    function filterTable() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const sentiment = document.getElementById('sentimentFilter').value;
+        const rating = document.getElementById('ratingFilter').value;
+        const category = document.getElementById('categoryFilter').value;
+        const dateRange = document.getElementById('dateFilter').value;
+        
+        const rows = document.querySelectorAll('#feedbackTableBody tr');
+        let visibleCount = 0;
+        
+        const today = new Date();
+        const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+        
+        rows.forEach(row => {
+            const text = row.cells[2]?.innerText.toLowerCase() || '';
+            const rowSentiment = row.dataset.sentiment;
+            const rowRating = row.dataset.rating;
+            const rowCategory = row.dataset.category;
+            const rowDate = new Date(row.dataset.date);
+            
+            let show = true;
+            
+            if (searchTerm && !text.includes(searchTerm)) show = false;
+            if (sentiment && rowSentiment !== sentiment) show = false;
+            if (rating && rowRating !== rating) show = false;
+            if (category && rowCategory !== category) show = false;
+            
+            if (dateRange === 'today' && rowDate.toDateString() !== today.toDateString()) show = false;
+            if (dateRange === 'week' && rowDate < weekAgo) show = false;
+            if (dateRange === 'month' && rowDate < monthAgo) show = false;
+            
+            row.style.display = show ? '' : 'none';
+            if (show) visibleCount++;
+        });
+        
+        document.getElementById('noResults').style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+
+    function exportData(format) {
+        const rows = document.querySelectorAll('#feedbackTableBody tr');
+        const data = [];
+        
+        rows.forEach(row => {
+            if (row.style.display !== 'none') {
+                data.push({
+                    id: row.cells[1]?.innerText,
+                    feedback: row.cells[2]?.innerText,
+                    sentiment: row.cells[3]?.innerText.trim(),
+                    rating: row.cells[4]?.innerText,
+                    category: row.cells[5]?.innerText,
+                    date: row.cells[7]?.innerText
+                });
+            }
+        });
+        
+        if (format === 'csv') {
+            const headers = ['ID', 'Feedback', 'Sentiment', 'Rating', 'Category', 'Date'];
+            const csvRows = [headers];
+            data.forEach(item => {
+                csvRows.push([item.id, item.feedback, item.sentiment, item.rating, item.category, item.date]);
+            });
+            const csvContent = csvRows.map(row => row.join(',')).join('\n');
+            downloadFile(csvContent, 'feedbacks.csv', 'text/csv');
+        } else if (format === 'json') {
+            const jsonContent = JSON.stringify(data, null, 2);
+            downloadFile(jsonContent, 'feedbacks.json', 'application/json');
+        }
+    }
+    
+    function downloadFile(content, filename, type) {
+        const blob = new Blob([content], {type: type});
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Analytics - Feedback Analyzer{% endblock %}
+
+{% block content %}
+<div class="row mb-4 fade-in">
+    <div class="col-12">
+        <h3 class="fw-bold"><i class="bi bi-graph-up me-2"></i>Analytics Dashboard</h3>
+        <p class="text-muted">Deep insights into feedback trends and patterns</p>
+    </div>
+</div>
+
+<!-- Time Range Selector -->
+<div class="card-custom bg-white p-4 mb-4" data-aos="fade-up">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <label class="form-label fw-semibold">Time Range</label>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-primary" onclick="loadTrends('week')">Last 7 Days</button>
+                <button type="button" class="btn btn-outline-primary" onclick="loadTrends('month')">Last 30 Days</button>
+                <button type="button" class="btn btn-outline-primary" onclick="loadTrends('year')">Last Year</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Metric</label>
+            <select id="metricSelect" class="form-select" onchange="loadTrends(document.querySelector('.btn-group .btn-primary')?.innerText.toLowerCase() || 'month')">
+                <option value="count">Number of Feedbacks</option>
+                <option value="rating">Average Rating</option>
+                <option value="sentiment">Sentiment Score</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- Trend Chart -->
+<div class="row mb-4" data-aos="fade-up">
+    <div class="col-12">
+        <div class="card-custom bg-white p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-graph-up me-2"></i>Feedback Trends Over Time</h6>
+            <div class="chart-container" style="height: 400px;">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Additional Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6" data-aos="fade-right">
+        <div class="card-custom bg-white p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-clock me-2"></i>Peak Feedback Hours</h6>
+            <div class="chart-container" style="height: 250px;">
+                <canvas id="hourlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6" data-aos="fade-left">
+        <div class="card-custom bg-white p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-calendar-week me-2"></i>Day of Week Analysis</h6>
+            <div class="chart-container" style="height: 250px;">
+                <canvas id="weeklyChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Word Cloud / Common Keywords -->
+<div class="row" data-aos="fade-up">
+    <div class="col-12">
+        <div class="card-custom bg-white p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-tags me-2"></i>Common Keywords</h6>
+            <div id="keywordCloud" class="d-flex flex-wrap gap-2 justify-content-center" style="min-height: 200px;">
+                <div class="text-center text-muted">Loading keywords...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let trendChart = null;
+    
+    async function loadTrends(range) {
+        try {
+            const metric = document.getElementById('metricSelect').value;
+            const response = await fetch(`/api/trends?range=${range}&metric=${metric}`);
+            const data = await response.json();
+            
+            if (trendChart) trendChart.destroy();
+            
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: metric === 'count' ? 'Number of Feedbacks' : (metric === 'rating' ? 'Average Rating' : 'Sentiment Score'),
+                        data: data.values,
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#4f46e5',
+                        pointBorderColor: '#fff',
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: { mode: 'index', intersect: false },
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        } catch(e) {
+            console.error('Error loading trends:', e);
+        }
+    }
+    
+    async function loadHourlyData() {
+        try {
+            const response = await fetch('/api/hourly_stats');
+            const data = await response.json();
+            
+            new Chart(document.getElementById('hourlyChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.hours,
+                    datasets: [{
+                        label: 'Feedbacks',
+                        data: data.counts,
+                        backgroundColor: '#4f46e5',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+        } catch(e) { console.error(e); }
+    }
+    
+    async function loadWeeklyData() {
+        try {
+            const response = await fetch('/api/weekly_stats');
+            const data = await response.json();
+            
+            new Chart(document.getElementById('weeklyChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.days,
+                    datasets: [{
+                        label: 'Feedbacks',
+                        data: data.counts,
+                        backgroundColor: ['#ef4444', '#f59e0b', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+        } catch(e) { console.error(e); }
+    }
+    
+    async function loadKeywords() {
+        try {
+            const response = await fetch('/api/keywords');
+            const data = await response.json();
+            const container = document.getElementById('keywordCloud');
+            container.innerHTML = '';
+            
+            data.keywords.forEach(kw => {
+                const size = Math.min(2 + kw.count / 5, 3);
+                const badge = document.createElement('span');
+                badge.className = 'badge bg-primary';
+                badge.style.fontSize = `${size * 0.8}rem`;
+                badge.style.padding = '8px 16px';
+                badge.style.opacity = Math.min(0.5 + kw.count / 20, 1);
+                badge.textContent = `${kw.word} (${kw.count})`;
+                container.appendChild(badge);
+            });
+        } catch(e) { console.error(e); }
+    }
+    
+    // Load all analytics
+    loadTrends('month');
+    loadHourlyData();
+    loadWeeklyData();
+    loadKeywords();
+</script>
+{% endblock %}

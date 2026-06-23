@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Submit Feedback{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="modern-card p-5 animate-fade-in-up">
+            <div class="text-center mb-4">
+                <div class="mb-3">
+                    <i class="bi bi-chat-quote-fill" style="font-size: 3rem; background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; background-clip: text; color: transparent;"></i>
+                </div>
+                <h4 class="fw-bold mb-2">Submit Customer Feedback</h4>
+                <p class="text-muted">Enter feedback to analyze sentiment and categorize issues</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('submit') }}" id="feedbackForm">
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Customer Feedback</label>
+                    <textarea
+                        name="feedback_text"
+                        class="form-control form-control-modern"
+                        rows="6"
+                        placeholder="Type or paste customer feedback here..."
+                        required
+                    ></textarea>
+                    <div class="form-text mt-2">
+                        <i class="bi bi-info-circle me-1"></i>
+                        AI will analyze sentiment, assign star rating (1-5), and categorize any issues.
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-modern w-100" id="submitBtn">
+                    <i class="bi bi-cpu me-2"></i>Analyze Feedback
+                </button>
+            </form>
+
+            <hr class="my-4">
+
+            <div class="text-center">
+                <h6 class="fw-semibold mb-3">Features</h6>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <i class="bi bi-emoji-smile" style="font-size: 1.5rem; color: #10b981;"></i>
+                        <p class="small text-muted mt-1">Sentiment Analysis</p>
+                    </div>
+                    <div class="col-md-4">
+                        <i class="bi bi-star-fill" style="font-size: 1.5rem; color: #fbbf24;"></i>
+                        <p class="small text-muted mt-1">Star Rating</p>
+                    </div>
+                    <div class="col-md-4">
+                        <i class="bi bi-tag-fill" style="font-size: 1.5rem; color: #8b5cf6;"></i>
+                        <p class="small text-muted mt-1">Issue Categorization</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

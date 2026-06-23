@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Analysis Result{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- BACK BUTTON -->
+        <a href="{{ url_for('submit') }}" class="btn btn-outline-secondary mb-4" style="border-radius: 10px;">
+            <i class="bi bi-arrow-left me-1"></i> Analyze Another
+        </a>
+
+        <!-- RESULT CARD -->
+        <div class="card-custom bg-white p-5 result-card result-{{ sentiment | lower }}">
+            <h4 class="fw-bold mb-4">
+                <i class="bi bi-cpu me-2 text-primary"></i>Analysis Result
+            </h4>
+
+            <!-- Original Feedback -->
+            <div class="p-4 mb-4" style="background: #f8fafc; border-radius: 12px;">
+                <small class="text-muted text-uppercase fw-semibold">Original Feedback</small>
+                <p class="mt-2 mb-0" style="font-size: 1.1rem; line-height: 1.6;">
+                    "{{ feedback }}"
+                </p>
+            </div>
+
+            <!-- Results Grid -->
+            <div class="row g-4">
+                <!-- Sentiment -->
+                <div class="col-md-6">
+                    <div class="p-4 h-100" style="background: #f0fdf4; border-radius: 12px;">
+                        <small class="text-muted text-uppercase fw-semibold">Sentiment</small>
+                        <div class="mt-2">
+                            {% if sentiment == 'Negative' %}
+                                <span style="font-size: 2rem;">😞</span>
+                            {% elif sentiment == 'Positive' %}
+                                <span style="font-size: 2rem;">😊</span>
+                            {% else %}
+                                <span style="font-size: 2rem;">😐</span>
+                            {% endif %}
+                            <h3 class="d-inline ms-2 fw-bold
+                                {% if sentiment == 'Negative' %}text-danger
+                                {% elif sentiment == 'Positive' %}text-success
+                                {% else %}text-warning{% endif %}">
+                                {{ sentiment }}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Star Rating -->
+                <div class="col-md-6">
+                    <div class="p-4 h-100" style="background: #fffbeb; border-radius: 12px;">
+                        <small class="text-muted text-uppercase fw-semibold">Star Rating</small>
+                        <div class="mt-2">
+                            <span class="star-rating" style="font-size: 1.8rem;">
+                                {% for i in range(stars) %}★{% endfor %}
+                                {% for i in range(5 - stars) %}☆{% endfor %}
+                            </span>
+                            <h3 class="d-inline ms-2 fw-bold text-warning">{{ stars }}/5</h3>
+                        </div>
+                    </div>
+                </div>
+
+                {% if category %}
+                <!-- Category -->
+                <div class="col-md-6">
+                    <div class="p-4 h-100" style="background: #eff6ff; border-radius: 12px;">
+                        <small class="text-muted text-uppercase fw-semibold">Issue Category</small>
+                        <div class="mt-2">
+                            <h3 class="fw-bold text-primary">
+                                <i class="bi bi-tag-fill me-2"></i>
+                                {{ category | replace('_', ' ') | title }}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Confidence -->
+                <div class="col-md-6">
+                    <div class="p-4 h-100" style="background: #fdf2f8; border-radius: 12px;">
+                        <small class="text-muted text-uppercase fw-semibold">Confidence</small>
+                        <div class="mt-2">
+                            <h3 class="fw-bold" style="color: #ec4899;">
+                                {{ (confidence * 100) | int }}%
+                            </h3>
+                            <div class="progress mt-2" style="height: 8px; border-radius: 4px;">
+                                <div class="progress-bar" style="width: {{ (confidence*100)|int }}%; background: #ec4899;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Stored confirmation -->
+            <div class="alert alert-info mt-4" style="border-radius: 12px;">
+                <i class="bi bi-database-check me-2"></i>
+                Feedback saved to database
+                {% if category %}
+                    under <strong>{{ category | replace('_', ' ') | title }}</strong> table
+                {% endif %}
+                (ID: #{{ entry_id }})
+            </div>
+
+            <div class="d-flex gap-3 mt-3">
+                <a href="{{ url_for('submit') }}" class="btn btn-primary" style="border-radius: 10px;">
+                    <i class="bi bi-plus me-1"></i> Submit Another
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary" style="border-radius: 10px;">
+                    <i class="bi bi-speedometer2 me-1"></i> Dashboard
+                </a>
+                {% if category %}
+                <a href="{{ url_for('view_category', category_name=category) }}"
+                   class="btn btn-outline-info" style="border-radius: 10px;">
+                    <i class="bi bi-eye me-1"></i> View {{ category | replace('_', ' ') | title }}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
